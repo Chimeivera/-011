@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>奇醫管家：您的智慧醫療助手</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans TC", "Arial", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Inter 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: "Inter", sans-serif;
+      background-color: #F0F4F8; /* Light blue/gray background */
+      color: #1F2937; /* Dark gray text */
+    }
+
+    /* 主內容區塊 */
+    .interactive-tabs-container {
+      background-color: #ffffff;
+      border-radius: 1.5rem;
+      box-shadow: 0 10px 30px rgba(10, 25, 41, 0.08);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: container-fade-in 0.6s 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    /* Tab 按鈕樣式 */
+    .tab-button {
+      transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      border-bottom-width: 4px;
+      font-weight: 600;
+    }
+    .tab-button:hover {
+      background-color: #e0f2fe;
+      border-color: #93c5fd;
+    }
+    .tab-button.active {
+      border-color: #0ea5e9;
+      color: #0ea5e9;
+      background-color: #f0f9ff;
+      box-shadow: 0 2px 5px rgba(14, 165, 233, 0.15);
+    }
+    .tab-button:not(.active) {
+      border-color: transparent;
+      color: #6b7280;
+    }
+
+    /* Digital Card (功能卡片) */
+    .digital-card {
+      position: relative;
+      background-color: #ffffff;
+      padding: 1.25rem;
+      border-radius: 1rem;
+      border: 1px solid #e5e7eb;
+      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+      height: 100%;
+    }
+    
+    .digital-card:hover {
+      background-color: #f0f9ff;
+      border-color: #38bdf8;
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(56, 189, 248, 0.25), 0 2px 5px rgba(56, 189, 248, 0.1);
+    }
+    .digital-card:hover .card-title { color: #0ea5e9; }
+    
+    .digital-card svg { color: #38bdf8; transition: color 0.3s; }
+    .digital-card:hover svg { color: #0ea5e9; }
+
+    /* ------------------ 流程導航樣式 ------------------ */
+    .flow-step {
+      cursor: pointer;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      transition: all 0.25s ease;
+      position: relative;
+      margin-bottom: 0.5rem;
+      border: 2px solid transparent;
+    }
+    .flow-line {
+      position: absolute;
+      width: 2px;
+      background-color: #e0f2fe;
+      left: 1.55rem;
+      top: 4.5rem;
+      bottom: 0rem;
+      z-index: 0;
+    }
+    .flow-step:hover:not(.active) { background-color: #f0f9ff; }
+    .flow-step.active {
+      background-color: #0ea5e9;
+      color: white;
+      box-shadow: 0 4px 10px rgba(14, 165, 233, 0.4);
+      transform: scale(1.01);
+      border-color: #ffffff;
+    }
+    .flow-step.active .step-title, .flow-step.active .step-icon { color: white !important; }
+    .step-dot {
+      width: 1.25rem; height: 1.25rem; border-radius: 9999px;
+      background-color: #93c5fd;
+      border: 3px solid #f0f4f8; z-index: 10; transition: all 0.25s ease;
+    }
+    .flow-step.active .step-dot {
+      background-color: #ffffff; border-color: #0ea5e9; transform: scale(1.1);
+    }
+
+    /* ------------------ 動畫設定 ------------------ */
+    @keyframes container-fade-in {
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes content-fade-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .content-animate-in {
+      animation: content-fade-in 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    @keyframes modal-bounce-in {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .modal-active #modal-content { animation: modal-bounce-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    
+    /* 灑花動畫 */
+    #confetti-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 9999;
+        overflow: hidden;
+    }
+    .confetti {
+        position: absolute;
+        top: -20px;
+        width: 10px;
+        height: 10px;
+        opacity: 0;
+        animation: fall 4s linear forwards;
+    }
+    @keyframes fall {
+        0% { transform: translateY(0) rotateZ(0deg); opacity: 1; }
+        100% { transform: translateY(110vh) rotateZ(720deg); opacity: 0; }
+    }
+
+    /* 閃爍星星動畫 */
+    .sparkling-star {
+      color: #f59e0b; /* amber-500 */
+      animation: sparkle-effect 1.5s infinite ease-in-out;
+      display: inline-block;
+    }
+    @keyframes sparkle-effect {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.4) rotate(15deg); opacity: 0.7; }
+    }
+
+    /* [新增] 輪播樣式 */
+    .carousel-slide {
+      display: none;
+      animation: fade-in 0.7s ease-in-out;
+    }
+    .carousel-slide.active {
+      display: block;
+    }
+    @keyframes fade-in {
+      from { opacity: 0.4; }
+      to { opacity: 1; }
+    }
+    .carousel-dot.active {
+      background-color: #0ea5e9;
+      transform: scale(1.2);
+    }
+
+
+    /* 動畫偏好尊重 */
+    @media (prefers-reduced-motion: reduce) {
+      .digital-card, .tab-button, .flow-step, .interactive-tabs-container, .content-animate-in, .confetti, .sparkling-star, .carousel-slide { 
+        transition: none !important; 
+        animation: none !important;
+      }
+      .modal-active #modal-content { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div class="container mx-auto p-4 md:p-8 max-w-6xl">
+    <!-- Header Section -->
+    <header class="text-center mb-10 p-6 bg-sky-50 rounded-xl shadow-lg border-t-4 border-sky-400">
+      <h1 class="text-3xl font-extrabold text-sky-700 mb-2">奇醫管家：您的智慧醫療助手</h1>
+      <p class="text-lg text-sky-500">一站式整合服務，讓就醫流程化繁為簡。</p>
+    </header>
+
+    <!-- Main Interactive Feature Section -->
+    <main class="interactive-tabs-container p-6">
+      <!-- Tabs Navigation -->
+      <div class="flex flex-col sm:flex-row border-b border-gray-200 mb-6" role="tablist" aria-label="主功能分頁">
+        <button role="tab" aria-selected="false" aria-controls="tab-intro" id="tab-intro-btn" data-tab="intro" class="tab-button flex-1 py-3 px-2 text-center text-sm sm:text-base">
+          認識奇醫管家
+        </button>
+        <button role="tab" aria-selected="true" aria-controls="tab-core" id="tab-core-btn" data-tab="core" class="tab-button active flex-1 py-3 px-2 text-center text-sm sm:text-base">
+          常用功能亮點
+        </button>
+        <button role="tab" aria-selected="false" aria-controls="tab-value" id="tab-value-btn" data-tab="value" class="tab-button flex-1 py-3 px-2 text-center text-sm sm:text-base">
+          醫院周邊服務
+        </button>
+        <button role="tab" aria-selected="false" aria-controls="tab-join" id="tab-join-btn" data-tab="join" class="tab-button flex-1 py-3 px-2 text-center text-sm sm:text-base">
+          立即加入與更多資訊
+        </button>
+      </div>
+
+      <!-- [修改] Tabs Content (認識奇醫管家 - 方案二) -->
+      <div id="tab-intro" class="tab-content" role="tabpanel" tabindex="0" aria-labelledby="tab-intro-btn">
+        <div class="p-4 bg-white rounded-xl">
+          <!-- 介紹文字 -->
+          <div class="max-w-3xl mx-auto text-center mb-8">
+              <h2 class="text-2xl font-bold text-sky-700 mb-3 flex items-center justify-center">
+                  <svg class="w-7 h-7 mr-3 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  奇醫管家：您的<strong>智慧醫療助手</strong>
+              </h2>
+              <p class="text-gray-600 leading-relaxed">
+                  奇醫管家是奇美醫療體系推出的 LINE 官方帳號，將掛號、看診進度、領藥、報告查詢等核心服務整合為一，讓複雜的就醫流程變得簡單又直覺。
+              </p>
+          </div>
+
+          <!-- 輪播區塊 -->
+          <div id="feature-carousel" class="relative max-w-xl mx-auto bg-sky-50 p-6 rounded-xl shadow-inner border border-sky-200">
+              <div class="overflow-hidden">
+                  <!-- Slide 1 -->
+                  <div class="carousel-slide active text-center">
+                    <svg class="w-12 h-12 mx-auto text-sky-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2h2"></path></svg>
+                    <h3 class="font-bold text-lg text-sky-800">一站式整合服務</h3>
+                    <p class="text-sm text-gray-500 mt-1">從掛號到領藥，所有流程都在 LINE 中完成。</p>
+                  </div>
+                  <!-- Slide 2 -->
+                  <div class="carousel-slide text-center">
+                    <svg class="w-12 h-12 mx-auto text-sky-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <h3 class="font-bold text-lg text-sky-800">即時進度查詢</h3>
+                    <p class="text-sm text-gray-500 mt-1">隨時掌握看診、領藥、報告進度，告別漫長等待。</p>
+                  </div>
+                  <!-- Slide 3 -->
+                  <div class="carousel-slide text-center">
+                    <svg class="w-12 h-12 mx-auto text-sky-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 14l9-5-9-5-9 5 9 5z"></path><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-9.998 12.078 12.078 0 01.665-6.479L12 14z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6"></path></svg>
+                    <h3 class="font-bold text-lg text-sky-800">24小時不打烊</h3>
+                    <p class="text-sm text-gray-500 mt-1">隨時隨地都能使用，您的健康不受時間限制。</p>
+                  </div>
+                  <!-- Slide 4 -->
+                   <div class="carousel-slide text-center">
+                    <svg class="w-12 h-12 mx-auto text-sky-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.618A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.528A11.955 11.955 0 002.944 12c.045 4.417 2.067 8.162 4.618 10.155L12 21l4.438 1.155c2.551-1.993 4.573-5.738 4.618-10.155a11.955 11.955 0 00-3.528-8.618z"></path></svg>
+                    <h3 class="font-bold text-lg text-sky-800">藍盾認證保障</h3>
+                    <p class="text-sm text-gray-500 mt-1">官方認證帳號，您的個人健康數據受到保護。</p>
+                  </div>
+              </div>
+              <!-- 輪播控制器 -->
+              <button id="carousel-prev" class="absolute top-1/2 left-0 -translate-y-1/2 p-2 text-sky-400 hover:text-sky-600 transition">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+              </button>
+              <button id="carousel-next" class="absolute top-1/2 right-0 -translate-y-1/2 p-2 text-sky-400 hover:text-sky-600 transition">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+              </button>
+              <!-- 輪播點 -->
+              <div id="carousel-dots" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-2"></div>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 bg-sky-50 rounded-lg shadow-md">
+          <p class="text-sm text-sky-600 font-bold">網頁製作：資材室採購組 林欣蓁</p>
+        </div>
+      </div>
+
+
+      <!-- Tabs Content (常用功能亮點 - 互動流程) -->
+      <div id="tab-core" class="tab-content p-4 md:p-8" role="tabpanel" tabindex="0" aria-labelledby="tab-core-btn">
+        <h2 class="text-3xl font-extrabold text-sky-700 mb-6 flex items-center">
+          <svg class="w-7 h-7 mr-3 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+          <strong>智慧就醫四大流程</strong>
+        </h2>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div class="lg:col-span-1 relative">
+            <div class="flow-line hidden lg:block"></div>
+            <div id="flow-navigation" class="space-y-2 lg:space-y-4" aria-label="流程步驟"></div>
+            <div class="mt-8 p-3 bg-gray-100 border border-sky-300 rounded-lg shadow-inner">
+              <p class="text-sm text-gray-600 italic font-medium mb-1">點擊左側步驟，即可在右側查看該階段的所有相關功能。</p>
+            </div>
+          </div>
+          <div class="lg:col-span-2 bg-white p-6 rounded-xl border-2 border-sky-200 shadow-inner">
+            <div id="flow-content-display">
+              <div class="text-center p-12 text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <p class="text-xl font-semibold">請點擊左側步驟，查看詳細功能介紹</p>
+                <p class="mt-2 text-sm">奇醫管家助您輕鬆完成整個就醫流程。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs Content (醫院周邊與便利服務) -->
+      <div id="tab-value" class="tab-content hidden p-8" role="tabpanel" tabindex="0" aria-labelledby="tab-value-btn">
+        <h2 class="text-3xl font-extrabold text-sky-700 mb-4 flex items-center">
+          <svg class="w-7 h-7 mr-3 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.243-4.243m10.121-5.172a8 8 0 10-10.121 0M12 4v12"></path></svg>
+          貼心加值服務：醫院周邊與即時訊息
+        </h2>
+        <p class="text-gray-600 mb-6 leading-relaxed border-b border-gray-200 pb-4">貼心加值服務，協助您輕鬆規劃路線，掌握醫院動態。</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="digital-card group">
+            <div class="flex items-start space-x-3">
+              <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l2-2m0 0l2 2m-2-2V9m3 6v1a2 2 0 01-2 2H5a2 2 0 01-2-2v-1a2 2 0 012-2h11zM7 7h10"></path></svg>
+              <div class="flex-1">
+                <p class="card-title text-lg font-bold text-gray-800 transition duration-300">交通資訊</p>
+                <p class="text-sm text-gray-500 mt-1">快速查詢來院路線與大眾運輸資訊。</p>
+              </div>
+            </div>
+          </div>
+          <div class="digital-card group">
+            <div class="flex items-start space-x-3">
+              <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21h.01M17 19v-1a2 2 0 00-2-2H9a2 2 0 00-2 2v-1m10 0a2 2 0 012-2m-4 0h-4M5 7a2 2 0 012-2h10a2 2 0 012 2v5h-2a2 2 0 00-2 2v2H7v-2a2 2 0 00-2-2H3V7z"></path></svg>
+              <div class="flex-1">
+                <p class="card-title text-lg font-bold text-gray-800 transition duration-300">停車場狀況</p>
+                <p class="text-sm text-gray-500 mt-1">即時掌握醫院停車位狀況，節省尋找車位的時間。</p>
+              </div>
+            </div>
+          </div>
+          <div class="digital-card group">
+            <div class="flex items-start space-x-3">
+              <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.5a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm16 0a2 2 0 00-2-2h-3.5a2 2 0 00-2 2v12a2 2 0 002 2H19a2 2 0 002-2V5z"></path></svg>
+              <div class="flex-1">
+                <p class="card-title text-lg font-bold text-gray-800 transition duration-300">電話資訊</p>
+                <p class="text-sm text-gray-500 mt-1">查詢醫院主要聯絡資訊。</p>
+              </div>
+            </div>
+          </div>
+          <div class="digital-card group">
+            <div class="flex items-start space-x-3">
+              <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>
+              <div class="flex-1">
+                <p class="card-title text-lg font-bold text-gray-800 transition duration-300">手術/急診即時訊息</p>
+                <p class="text-sm text-gray-500 mt-1">掌握手術排程、急診檢傷分類及最新動態。</p>
+              </div>
+            </div>
+          </div>
+          <div class="digital-card group">
+            <div class="flex items-start space-x-3">
+              <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.405L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+              <div class="flex-1">
+                <p class="card-title text-lg font-bold text-gray-800 transition duration-300">看診及醫院休診提醒</p>
+                <p class="text-sm text-gray-500 mt-1">不錯過任何重要時程，確保您準時就醫。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-10 text-center">
+            <button id="cta-join-button" class="bg-sky-500 text-white font-bold py-3 px-8 rounded-full text-lg hover:bg-sky-600 transition duration-300 transform hover:scale-105 shadow-lg">
+                心動了嗎？點此立即加入！
+            </button>
+        </div>
+      </div>
+
+      <!-- [新增] 第四頁 Tabs Content -->
+       <div id="tab-join" class="tab-content hidden p-8" role="tabpanel" tabindex="0" aria-labelledby="tab-join-btn">
+          <div class="mt-8 p-6 bg-sky-100 rounded-xl shadow-xl border-b-4 border-sky-400">
+            <h3 class="text-xl font-extrabold text-sky-600 mb-6 text-center tracking-wide">立即掃描加入：開啟您的智慧健康之旅！</h3>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-6">
+              <div class="flex-shrink-0">
+                <img id="qr-code-img" src="" alt="奇醫管家 LINE QR Code 掃描我" loading="eager" class="w-52 h-52 mx-auto rounded-xl shadow-xl object-contain transform hover:scale-105 transition duration-300 border-4 border-sky-500" onerror="this.onerror=null; this.src='https://placehold.co/208x208/D1E9F6/0C4A6E?text=QR+Code+Unavailable';" />
+              </div>
+              <div class="text-center md:text-left md:flex-1 p-3 space-y-3">
+                <p class="text-gray-600 text-lg font-semibold">若無法掃描，請使用以下方式：</p>
+                <div class="space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-center sm:gap-3 justify-center md:justify-start">
+                    <p class="text-xl font-extrabold text-sky-600 flex items-center justify-center md:justify-start">
+                      <svg class="w-6 h-6 mr-2 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v10a2 2 0 002 2h5m4-7a4 4 0 100-8 4 4 0 000 8zm-2 4h4a2 2 0 002-2v-3a2 2 0 00-2-2h-4a2 2 0 00-2 2v3a2 2 0 002 2z"></path></svg>
+                      LINE ID 搜尋：<span class="bg-sky-200 text-sky-700 p-1 rounded-md ml-2 text-2xl font-mono" id="line-id-text">@cmedline</span>
+                    </p>
+                    <div class="flex gap-2 justify-center mt-2 sm:mt-0">
+                      <button id="copy-line-id" class="px-3 py-1.5 rounded-lg border border-sky-300 text-sky-700 text-sm hover:bg-sky-50 active:scale-[0.98]">複製 ID</button>
+                      <a href="https://line.me/R/ti/p/@cmedline" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-sm hover:bg-sky-700 active:scale-[0.98]">立即加入</a>
+                    </div>
+                  </div>
+                  <p class="text-xl font-extrabold text-sky-600 flex items-center justify-center md:justify-start">
+                    <svg class="w-6 h-6 mr-2 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    LINE 主頁搜尋：<span class="bg-sky-200 text-sky-700 p-1 rounded-md ml-2 text-2xl">奇醫管家</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 資料來源區塊 -->
+          <div class="mt-8 p-6 bg-gray-100 border border-sky-300 rounded-lg shadow-inner text-center">
+            <p class="text-base text-gray-700 font-medium mb-3">想了解更多詳細內容或需要安裝指引嗎？</p>
+            <div class="flex items-center justify-center gap-2">
+                <span class="sparkling-star text-2xl" aria-hidden="true">★</span>
+                <a id="presentation-link" href="#" target="_blank" rel="noopener" class="text-base text-sky-600 underline hover:text-sky-800 transition duration-150 font-bold">請點此查看由醫療服務組 林莉娟組長提供的簡報原檔</a>
+            </div>
+          </div>
+       </div>
+
+    </main>
+
+    <footer class="mt-10 text-center p-4 text-gray-500">
+      <p class="italic">透過 <strong>智慧管家</strong>，真正實現「醫療零距離、健康隨手得」。</p>
+    </footer>
+  </div>
+
+  <!-- Modal for Image Pop-up -->
+  <div id="image-modal" class="fixed inset-0 bg-black bg-opacity-75 hidden flex items-center justify-center p-4 z-50" onclick="closeModal()">
+    <div class="bg-white rounded-xl shadow-2xl p-6 relative max-w-lg w-full transform transition-all duration-300" id="modal-content" onclick="event.stopPropagation()">
+      <button class="absolute top-3 right-3 text-gray-500 hover:text-gray-900 text-3xl font-bold p-1 leading-none rounded-full hover:bg-gray-200 transition duration-150" onclick="closeModal()" aria-label="關閉">
+        &times;
+      </button>
+      <h3 id="modal-title" class="text-xl font-bold text-sky-700 mb-4 border-b pb-2">功能模擬畫面</h3>
+      <img id="modal-image" src="" alt="功能展示圖" class="w-full h-auto rounded-lg border-4 border-sky-400" />
+      <p class="text-sm text-gray-500 mt-2 text-center">點擊任意處或右上角關閉</p>
+    </div>
+  </div>
+
+  <script>
+    // 灑花效果
+    const confettiContainer = document.createElement('div');
+    confettiContainer.id = 'confetti-container';
+    const confettiColors = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899'];
+
+    function launchConfetti(count = 30) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        for (let i = 0; i < count; i++) {
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            const xPos = Math.random() * 100 + 'vw';
+            const duration = Math.random() * 2 + 3;
+            const delay = Math.random() * 0.5;
+            const size = Math.floor(Math.random() * 6) + 8 + 'px';
+            const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+            const rotation = Math.random() * 360 + 'deg';
+            
+            confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+            confetti.style.left = xPos;
+            confetti.style.width = size;
+            confetti.style.height = size;
+            confetti.style.backgroundColor = color;
+            confetti.style.transform = `rotate(${rotation})`;
+            confetti.style.animationDuration = duration + 's';
+            confetti.style.animationDelay = delay + 's';
+
+            confetti.addEventListener('animationend', () => {
+                confetti.remove();
+            });
+            confettiContainer.appendChild(confetti);
+        }
+    }
+
+
+    // ====================================================================
+    // === [ 最終發布設定區 ] =============================================
+    // 請將下方 'YourGitHubUsername/YourRepoName' 替換成您自己的 GitHub 使用者名稱與專案名稱
+    // 例如：const GITHUB_BASE = 'https://raw.githubusercontent.com/Hsin-Chen-Lin-1111/chimei-line-bot-web/main';
+    // --------------------------------------------------------------------
+    const GITHUB_BASE = 'https://raw.githubusercontent.com/YourGitHubUsername/YourRepoName/main';
+    // ====================================================================
+
+
+    const PRESENTATION_URL = 'https://docs.google.com/presentation/d/1zaQ1JGuZcK8Nb41_m9P-4uN2ktRsjFay/edit?usp=sharing&ouid=112360424968766807349&rtpof=true&sd=true';
+    const QR_CODE_URL = `${GITHUB_BASE}/images/scan%20me.gif`;
+    const BASE_IMAGE_URL = `${GITHUB_BASE}/images/`;
+
+    function getFeatureImageUrl(imageId) {
+      const baseName = imageId.replace('Image_', 'image_').toLowerCase();
+      return `${BASE_IMAGE_URL}${baseName}.png`;
+    }
+
+    // 奇醫管家功能清單
+    const flowFeatures = [
+        {
+            id: 'pre-visit',
+            icon: '<svg class="w-6 h-6 step-icon transition duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>',
+            title: '步驟 1：預約掛號',
+            description: '在您來院就診之前，透過線上服務輕鬆完成預約、查詢科別，並預先準備就診資料。',
+            cards: [
+                { title: '線上掛號', text: '【快速預約】查詢醫師門診時間並快速預約掛號。', imageId: 'Image_17', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm7-10V9m0 0v2m0 0H9m0 0h2m0 0h2m-2 2h2m-2 0H9m0 0v2"></path></svg>' },
+                { title: '預約提醒', text: '【貼心通知】看診前一天，系統會主動提醒您隔日的掛號資訊。', imageId: 'Image_19', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.405L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>' },
+                { title: '症狀導診', text: '【智能引導】透過症狀，初步引導到最合適的就診科別。', imageId: 'Image_37', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6a2 2 0 012-2h2a2 2 0 012 2v13m-6 0h6m-6 0h-2M15 13H9m8 0a2 2 0 100-4 2 2 0 000 4zM7 13a2 2 0 100-4 2 2 0 000 4z"></path></svg>' },
+                { title: '就診筆記', text: '【資料準備】提前記錄症狀或重點，協助醫師更有效率掌握病況。', imageId: 'Image_27', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>' }
+            ]
+        },
+        {
+            id: 'in-visit',
+            icon: '<svg class="w-6 h-6 step-icon transition duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c1.657 0 3 .895 3 2s-1.343 2-3 2-3 .895-3 2 1.343 2 3 2m0-8h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+            title: '步驟 2：看診追蹤',
+            description: '在醫院等待時，您不再需要一直守在診間外，隨時掌握看診號碼進度，即時接收重要訊息。',
+            cards: [
+                { title: '即時看診進度', text: '【即時掌握】手機查詢看診號碼與診間進度，精準候診。', imageId: 'Image_20', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>' },
+                { title: '急診手術通知', text: '【即時推送】掌握手術排程、急診檢傷分類及最新動態。', imageId: 'Image_21', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>' }
+            ]
+        },
+        {
+            id: 'report',
+            icon: '<svg class="w-6 h-6 step-icon transition duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-5 3h4a2 2 0 002-2V7a2 2 0 00-2-2H9a2 2 0 00-2 2v11a2 2 0 002 2z"></path></svg>',
+            title: '步驟 3：檢驗報告',
+            description: '不再需要等待紙本報告或來電詢問，檢驗結果一完成，您就可以隨時線上查詢。',
+            cards: [
+                { title: '報告即時查詢', text: '【即時查詢】報告完成後可立即線上查詢，快速掌握您的健康狀況。', imageId: 'Image_29', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-5 3h4a2 2 0 002-2V7a2 2 0 00-2-2H9a2 2 0 00-2 2v11a2 2 0 002 2z"></path></svg>' },
+                { title: '個人用藥紀錄', text: '【個人紀錄】查詢歷史用藥紀錄，提升用藥安全，協助複診時使用。', imageId: 'Image_26', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14h.01M12 14v4m0-4H8m4 0h4m-4-7a4 4 0 11-8 0 4 4 0 018 0zM7 21v-4a2 2 0 012-2h6a2 2 0 012 2v4"></path></svg>' }
+            ]
+        },
+        {
+            id: 'medication',
+            icon: '<svg class="w-6 h-6 step-icon transition duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M20 10.354c0 3.98-8 10.646-8 10.646S4 14.334 4 10.354a8 8 0 1116 0z"></path></svg>',
+            title: '步驟 4：藥物管理',
+            description: '看診結束後，即時追蹤領藥進度，並提供慢籤預約服務，讓您輕鬆取藥。',
+            cards: [
+                { title: '領藥查詢', text: '【領藥追蹤】隨時掌握藥物調劑進度，方便前往藥局領藥。', imageId: 'Image_24', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M20 10.354c0 3.98-8 10.646-8 10.646S4 14.334 4 10.354a8 8 0 1116 0z"></path></svg>' },
+                { title: '慢籤預約', text: '【慢籤便利】方便預約慢性病連續處方箋領藥。', imageId: 'Image_25', icon: '<svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>' }
+            ]
+        }
+    ];
+
+    let currentActiveFlow = 'pre-visit';
+
+    function renderFlowNavigation() {
+      const container = document.getElementById('flow-navigation');
+      if (!container) return;
+      container.innerHTML = '';
+      flowFeatures.forEach((step, idx) => {
+        const isActive = step.id === currentActiveFlow;
+        const stepHtml = `
+          <div class="flow-step ${isActive ? 'active' : 'text-gray-700 hover:text-sky-600'}" data-flow="${step.id}" onclick="activateFlow('${step.id}')">
+            <div class="flex items-start space-x-3">
+              <div class="step-dot flex-shrink-0 mt-1" aria-hidden="true"></div>
+              <div class="flex-1">
+                <p class="step-title font-bold text-lg ${!isActive ? 'text-sky-600' : ''}">${step.title}</p>
+                <p class="text-sm ${isActive ? 'text-sky-100' : 'text-gray-500'} transition duration-300">${step.description.split('，')[0]}...</p>
+              </div>
+            </div>
+          </div>`;
+        container.innerHTML += stepHtml;
+      });
+    }
+
+    function renderFlowContent() {
+        const container = document.getElementById('flow-content-display');
+        if (!container) return;
+        
+        const activeStep = flowFeatures.find((f) => f.id === currentActiveFlow);
+        if (!activeStep) {
+            container.innerHTML = '<div class="text-center p-12 text-gray-500">無法載入內容</div>';
+            return;
+        }
+
+        let cardsHtml = '';
+        activeStep.cards.forEach((card) => {
+            cardsHtml += `
+                <div 
+                    class="digital-card group" 
+                    role="group"
+                    aria-label="${card.title}">
+                    <div class="flex items-start space-x-3">
+                        ${card.icon}
+                        <div class="flex-1">
+                            <p class="card-title text-lg font-bold text-gray-800 transition duration-300">${card.title}</p>
+                            <p class="text-sm text-gray-500 mt-1">${card.text}</p>
+                        </div>
+                    </div>
+                </div>`;
+        });
+        
+        container.innerHTML = `
+            <div class="content-animate-in">
+                <h3 class="text-2xl font-extrabold text-sky-600 mb-2">${activeStep.title}</h3>
+                <p class="text-gray-600 border-b border-sky-100 pb-4 mb-6">${activeStep.description}</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${cardsHtml}
+                </div>
+            </div>
+        `;
+    }
+
+    function activateFlow(flowId) {
+      if (currentActiveFlow === flowId) return;
+      currentActiveFlow = flowId;
+      renderFlowNavigation();
+      renderFlowContent();
+      setHash(currentTabId(), currentActiveFlow);
+    }
+
+    function currentTabId() {
+      const activeBtn = document.querySelector('.tab-button.active');
+      return activeBtn ? activeBtn.getAttribute('data-tab') : 'core';
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach((content) => content.classList.add('hidden'));
+      document.querySelectorAll('.tab-button').forEach((button) => {
+        const isActive = button.getAttribute('data-tab') === tabId;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      const activeContent = document.getElementById(`tab-${tabId}`);
+      if (activeContent) {
+        activeContent.classList.remove('hidden');
+        setTimeout(() => activeContent.focus(), 0);
+      }
+      setHash(tabId, currentActiveFlow);
+    }
+
+    function setHash(tabId, flowId) {
+      const params = new URLSearchParams();
+      if (tabId) params.set('tab', tabId);
+      if (flowId && tabId === 'core') params.set('flow', flowId); // Only set flow for core tab
+      const newHash = '#' + params.toString();
+      if (window.history.pushState) {
+        window.history.pushState(null, '', newHash);
+      } else {
+        window.location.hash = newHash;
+      }
+    }
+
+    function parseHash() {
+      const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+      return { tabId: params.get('tab'), flowId: params.get('flow') };
+    }
+    
+    function openModal(imageId, title) {
+      const modal = document.getElementById('image-modal');
+      const img = document.getElementById('modal-image');
+      const modalTitle = document.getElementById('modal-title');
+      const imageUrl = getFeatureImageUrl(imageId);
+      if (modal && img && modalTitle) {
+        img.src = imageUrl;
+        img.alt = title || '功能展示圖';
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = 'https://placehold.co/960x540/D1E9F6/0C4A6E?text=Image+Not+Available';
+        };
+        modalTitle.textContent = title || '功能模擬畫面';
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.classList.add('modal-active'), 10);
+      }
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('image-modal');
+      if (modal) {
+        modal.classList.remove('modal-active');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+      }
+    }
+
+    function initializeApp() {
+      // 將灑花容器加到頁面
+      document.body.appendChild(confettiContainer);
+
+      const qrCodeImg = document.getElementById('qr-code-img');
+      if (qrCodeImg) qrCodeImg.src = QR_CODE_URL;
+
+      const presentationLink = document.getElementById('presentation-link');
+      if (presentationLink) presentationLink.href = PRESENTATION_URL;
+
+      document.querySelectorAll('.tab-button').forEach((button) => {
+        button.addEventListener('click', () => switchTab(button.getAttribute('data-tab')));
+      });
+
+      const { tabId, flowId } = parseHash();
+      if (flowId && flowFeatures.some((f) => f.id === flowId)) {
+        currentActiveFlow = flowId;
+      }
+      
+      const initialTab = tabId || 'intro';
+      
+      renderFlowNavigation();
+      renderFlowContent();
+      switchTab(initialTab);
+
+      const copyBtn = document.getElementById('copy-line-id');
+      const lineIdText = document.getElementById('line-id-text');
+      if (copyBtn && lineIdText) {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(lineIdText.textContent.trim());
+            copyBtn.textContent = '已複製！';
+            setTimeout(() => (copyBtn.textContent = '複製 ID'), 1500);
+          } catch (err) {
+            const textArea = document.createElement("textarea");
+            textArea.value = lineIdText.textContent.trim();
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+              document.execCommand('copy');
+              copyBtn.textContent = '已複製！';
+            } catch (err) {
+              copyBtn.textContent = '複製失敗';
+            }
+            document.body.removeChild(textArea);
+            setTimeout(() => (copyBtn.textContent = '複製 ID'), 1500);
+          }
+        });
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal();
+        }
+      });
+      
+      // CTA 按鈕事件
+      document.getElementById('cta-join-button').addEventListener('click', () => {
+          switchTab('join');
+          launchConfetti(50);
+      });
+
+      // [新增] 輪播邏輯
+      const carousel = document.getElementById('feature-carousel');
+      if (carousel) {
+        const slides = carousel.querySelectorAll('.carousel-slide');
+        const dotsContainer = document.getElementById('carousel-dots');
+        const prevBtn = document.getElementById('carousel-prev');
+        const nextBtn = document.getElementById('carousel-next');
+        let currentSlide = 0;
+        let autoPlayInterval;
+
+        // 建立導航點
+        slides.forEach((_, index) => {
+            const dot = document.createElement('button');
+            dot.classList.add('carousel-dot', 'w-2.5', 'h-2.5', 'rounded-full', 'bg-sky-200', 'transition-all', 'duration-300');
+            dot.addEventListener('click', () => {
+                goToSlide(index);
+                resetAutoPlay();
+            });
+            dotsContainer.appendChild(dot);
+        });
+
+        const dots = dotsContainer.querySelectorAll('.carousel-dot');
+
+        function goToSlide(index) {
+            slides[currentSlide].classList.remove('active');
+            dots[currentSlide].classList.remove('active');
+            currentSlide = (index + slides.length) % slides.length;
+            slides[currentSlide].classList.add('active');
+            dots[currentSlide].classList.add('active');
+        }
+
+        function resetAutoPlay() {
+            clearInterval(autoPlayInterval);
+            autoPlayInterval = setInterval(() => goToSlide(currentSlide + 1), 5000);
+        }
+
+        prevBtn.addEventListener('click', () => {
+            goToSlide(currentSlide - 1);
+            resetAutoPlay();
+        });
+        nextBtn.addEventListener('click', () => {
+            goToSlide(currentSlide + 1);
+            resetAutoPlay();
+        });
+        
+        carousel.addEventListener('mouseenter', () => clearInterval(autoPlayInterval));
+        carousel.addEventListener('mouseleave', () => resetAutoPlay());
+
+        // 初始化
+        goToSlide(0);
+        resetAutoPlay();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initializeApp);
+  </script>
+</body>
+</html>
+
